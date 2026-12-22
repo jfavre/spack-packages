@@ -30,10 +30,29 @@ class Zlib(MakefilePackage, Package):
     libraries = ["libz", "zlib", "zlibstatic", "zlibd", "zlibstaticd"]
 
     version("1.4", sha256="02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584")
-    version("1.3.2", sha256="bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16")
-    version("1.3.1", sha256="9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23")
-    version("1.3", sha256="ff0ba4c292013dbc27530b3a81e1f9a813cd39de01ca5e0f8bf355702efa593e")
-    version("1.2.13", sha256="b3a24de97a8fdbc835b9833169501030b8977031bcb54b3b3ac13740f846ab30")
+    # Every version below 1.4 is affected by CVE-2026-85091: gz_write leaves a stale
+    # strm.next_in behind after a failed write, and a later gz* write call derives an
+    # offset from it and writes past the input buffer. Upstream fixed it in 1.4.
+    version(
+        "1.3.2",
+        sha256="bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16",
+        deprecated=True,
+    )
+    version(
+        "1.3.1",
+        sha256="9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
+        deprecated=True,
+    )
+    version(
+        "1.3",
+        sha256="ff0ba4c292013dbc27530b3a81e1f9a813cd39de01ca5e0f8bf355702efa593e",
+        deprecated=True,
+    )
+    version(
+        "1.2.13",
+        sha256="b3a24de97a8fdbc835b9833169501030b8977031bcb54b3b3ac13740f846ab30",
+        deprecated=True,
+    )
 
     build_system("makefile", conditional("generic", when="platform=windows"), default="makefile")
 
@@ -56,12 +75,15 @@ class Zlib(MakefilePackage, Package):
 
     @classmethod
     def determine_version(cls, lib):
+        # The library name carries the full version, which has no patch component in
+        # releases such as 1.3 and 1.4 (libz.so.1.4, libz.1.4.dylib).
+        version_re = r"(\d+\.\d+(?:\.\d+)?)"
         for library in cls.libraries:
             for ext in library_extensions:
                 if ext == "dylib":
-                    pattern = re.compile(rf"{library}\.(\d+\.\d+\.\d+)\.{ext}")
+                    pattern = re.compile(rf"{library}\.{version_re}\.{ext}")
                 else:
-                    pattern = re.compile(rf"{library}\.{ext}\.(\d+\.\d+\.\d+)")
+                    pattern = re.compile(rf"{library}\.{ext}\.{version_re}")
                 match = re.search(pattern, lib)
                 if match:
                     return match.group(1)
